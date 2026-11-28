@@ -36,7 +36,7 @@ export function validateStageRequest(body) {
 }
 export function patchBody(previous, input, complete = false) {
   requireRecord(input)
-  const fields = Object.fromEntries(['heightCm', 'waistCm', 'hipCm', 'rightArmCm', 'leftArmCm', 'rightThighCm', 'leftThighCm'].map((key) => [key, { max: 500 }]))
+  const fields = Object.fromEntries(['heightCm', 'waistCm', 'hipCm', 'rightArmCm', 'rightArmRelaxedCm', 'rightArmContractedCm', 'leftArmCm', 'rightThighCm', 'leftThighCm'].map((key) => [key, { max: 500 }]))
   const result = patchNumbers(previous, input, { ...fields, weightKg: bodyWeightOptions })
   if (complete && numericValue(result.weightKg, bodyWeightOptions) === null) throw new AssessmentError('Informe um peso corporal positivo para concluir a etapa corporal')
   return result

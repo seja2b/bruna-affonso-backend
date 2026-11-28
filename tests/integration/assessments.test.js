@@ -99,9 +99,11 @@ test('PATCH preserves nested fields and other stages, ignores forged derived fie
   assert.deepEqual(response.data.strengthTest.deadlift, cycle.strengthTest.deadlift)
   assert.deepEqual(response.data.bodyAssessment, cycle.bodyAssessment)
   assert.deepEqual(response.data.anamnesis, cycle.anamnesis)
-  const body = await request(`/assessments/${cycle.id}/stages/BODY`, 'PATCH', { data: { weightKg: 100 }, complete: true })
+  const body = await request(`/assessments/${cycle.id}/stages/BODY`, 'PATCH', { data: { weightKg: 100, rightArmRelaxedCm: 27, rightArmContractedCm: 28 }, complete: true })
   assert.equal(body.data.strengthResults.exercises.smithSquat.relativeStrength, 0.8)
   assert.equal(body.data.bodyAssessment.waistCm, 80)
+  assert.equal(body.data.bodyAssessment.rightArmRelaxedCm, 27)
+  assert.equal(body.data.bodyAssessment.rightArmContractedCm, 28)
   assert.equal(body.data.strengthTest.smithSquat.estimatedOneRm, 80)
 })
 

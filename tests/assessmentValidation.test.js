@@ -26,6 +26,17 @@ test('drafts permit incomplete data; completion requires weight or four exercise
   for (const repetitions of [0, 101, 1.5, true, [], {}]) assert.throws(() => patchStrength({}, { deadlift: { repetitions } }))
 })
 
+test('body measurements preserve relaxed and contracted right arm values', () => {
+  const result = patchBody(
+    { weightKg: 60, waistCm: 70 },
+    { rightArmRelaxedCm: '27', rightArmContractedCm: '28' },
+    true
+  )
+  assert.equal(result.rightArmRelaxedCm, 27)
+  assert.equal(result.rightArmContractedCm, 28)
+  assert.equal(result.waistCm, 70)
+})
+
 test('explicit not performed requires a reason to conclude and clears stale measurements', () => {
   const inputs = fullStrength()
   inputs.deadlift = { notPerformed: true, notPerformedReason: 'Orientação profissional' }
