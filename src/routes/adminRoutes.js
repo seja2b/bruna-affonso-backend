@@ -9,6 +9,7 @@ import {
   rejectStudent,
   deactivateStudent,
   reactivateStudent,
+  resetStudentData,
   getCategories,
   createCategory,
   createWorkoutAdmin,
@@ -43,6 +44,7 @@ router.put('/students/:studentId/approve', approveStudent)
 router.put('/students/:studentId/reject', rejectStudent)
 router.put('/students/:studentId/deactivate', deactivateStudent)
 router.put('/students/:studentId/reactivate', reactivateStudent)
+router.post('/students/:studentId/reset-data', resetStudentData)
 router.get('/students/:studentId/assessments', getAdminAssessments)
 router.post('/students/:studentId/reassessments', releaseReassessment)
 router.get('/assessment-videos', getVideos)

@@ -5,8 +5,11 @@ import {
   serializeWeekCalendar,
   syncAutomaticWeekReleases
 } from '../utils/weekSchedule.js'
+import path from 'path'
+import { removeObject } from '../services/objectStorageService.js'
 
 const prisma = new PrismaClient()
+const assessmentUploadDir = path.resolve(process.env.ASSESSMENT_UPLOAD_DIR || 'private_uploads/assessments')
 
 async function ensureStudentWeeks(tx, studentId) {
   const existingWeeks = await tx.weeklyTracking.count({ where: { studentId, trainingNumber: 1, weekNumber: { lte: 6 } } })
@@ -226,6 +229,77 @@ export async function reactivateStudent(req, res) {
   } catch (error) {
     console.error('Erro ao reativar aluno:', error)
     return res.status(500).json({ error: 'Erro ao reativar aluno' })
+  }
+}
+
+export async function resetStudentData(req, res) {
+  try {
+    const { studentId } = req.params
+    const user = await prisma.user.findFirst({
+      where: { id: studentId, role: 'STUDENT' },
+      select: {
+        id: true,
+        name: true,
+        email: true,
+        student: {
+          select: {
+            id: true,
+            assessmentCycles: {
+              select: { photos: { select: { storageKey: true } } }
+            }
+          }
+        }
+      }
+    })
+
+    if (!user?.student) return res.status(404).json({ error: 'Aluno não encontrado' })
+
+    const requestedEmail = String(req.body?.confirmEmail || '').trim().toLowerCase()
+    if (requestedEmail !== user.email.toLowerCase()) {
+      return res.status(400).json({ error: 'Confirme o e-mail da aluna para reiniciar os dados' })
+    }
+
+    const photoKeys = user.student.assessmentCycles.flatMap((cycle) => cycle.photos.map((photo) => photo.storageKey))
+    const summary = await prisma.$transaction(async (tx) => {
+      const workouts = await tx.studentWorkout.deleteMany({ where: { studentId: user.student.id } })
+      const questions = await tx.question.deleteMany({ where: { studentId: user.student.id } })
+      const notifications = await tx.notification.deleteMany({ where: { userId: user.id } })
+      const weeks = await tx.weeklyTracking.deleteMany({ where: { studentId: user.student.id } })
+      const programs = await tx.programWorkout.deleteMany({ where: { studentId: user.student.id } })
+      const assessments = await tx.assessmentCycle.deleteMany({ where: { studentId: user.student.id } })
+      const ranking = await tx.studentRanking.deleteMany({ where: { studentId: user.student.id } })
+
+      await tx.student.update({
+        where: { id: user.student.id },
+        data: { assessmentIntroSeenAt: null }
+      })
+      await tx.user.update({
+        where: { id: user.id },
+        data: { profilePhoto: null }
+      })
+
+      return {
+        workouts: workouts.count,
+        questions: questions.count,
+        notifications: notifications.count,
+        weeks: weeks.count,
+        programs: programs.count,
+        assessments: assessments.count,
+        rankings: ranking.count,
+        photos: photoKeys.length
+      }
+    })
+
+    await Promise.allSettled(photoKeys.map((storageKey) => removeObject(storageKey, assessmentUploadDir)))
+
+    return res.json({
+      message: `Dados de teste de ${user.name} reiniciados com sucesso`,
+      student: { id: user.id, studentId: user.student.id, name: user.name, email: user.email },
+      removed: summary
+    })
+  } catch (error) {
+    console.error('Erro ao reiniciar dados da aluna:', error)
+    return res.status(500).json({ error: 'Erro ao reiniciar dados da aluna' })
   }
 }
 
