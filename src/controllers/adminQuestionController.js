@@ -61,7 +61,11 @@ export async function answerQuestionWithNotification(req, res) {
       return savedAnswer
     })
 
-    return res.status(201).json(answer)
+    return res.status(201).json({
+      message: 'Resposta salva e enviada. A aluna recebeu uma notificação.',
+      notified: true,
+      answer
+    })
   } catch (error) {
     console.error('Erro ao responder pergunta:', error)
     return res.status(500).json({ error: 'Erro ao responder pergunta' })

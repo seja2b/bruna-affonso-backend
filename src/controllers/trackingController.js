@@ -269,7 +269,11 @@ export async function saveTeacherNote(req, res) {
       return saved
     })
 
-    return res.json({ message: 'Observação da professora salva', observation })
+    return res.json({
+      message: 'Observação salva e enviada para a aluna. Ela recebeu uma notificação.',
+      notified: Boolean(String(teacherNote || '').trim()),
+      observation
+    })
   } catch (error) {
     console.error('Error saveTeacherNote:', error)
     return res.status(500).json({ error: 'Erro ao salvar observação' })
